@@ -1,30 +1,48 @@
 {
-  description = "A very basic flake";
-
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-23.11";
-    flake-utils.url = "github:numtide/flake-utils";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    flake-parts.url = "github:hercules-ci/flake-parts";
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem
-      (system:
+  outputs =
+    inputs@{
+      nixpkgs,
+      flake-parts,
+      ...
+    }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      systems = nixpkgs.lib.systems.flakeExposed;
+
+      perSystem =
+        { pkgs, ... }:
         let
-          pkgs = import nixpkgs { inherit system; };
-          jdk = pkgs.jdk17;
+          formatters = [
+            pkgs.nixfmt
+          ];
+
+          packages = [
+            pkgs.jdk17
+            pkgs.gradle_8
+            pkgs.treefmt
+          ]
+          ++ formatters;
         in
         {
-          devShells.default = (pkgs.buildFHSUserEnv {
-            name = "seabird-minecraft-backend";
-            targetPkgs = pkgs: with pkgs; [
-              jdk
-              protobuf
-              # customise the jdk which gradle uses by default
-              (callPackage gradle-packages.gradle_8 {
-                java = jdk;
-              })
-            ];
-          }).env;
-        }
-      );
+          formatter = pkgs.treefmt.withConfig {
+            runtimeInputs = formatters;
+            configFile = ./treefmt.toml;
+          };
+
+          # Gradle downloads protoc and the gRPC plugin as generic Linux
+          # binaries, which only run on NixOS inside an FHS environment.
+          devShells.default =
+            if pkgs.stdenv.isLinux then
+              (pkgs.buildFHSEnv {
+                name = "seabird-minecraft-backend";
+                targetPkgs = _: packages ++ [ pkgs.stdenv.cc.cc.lib ];
+              }).env
+            else
+              pkgs.mkShell { inherit packages; };
+        };
+    };
 }
