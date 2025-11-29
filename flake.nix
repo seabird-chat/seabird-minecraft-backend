@@ -21,7 +21,7 @@
           ];
 
           packages = [
-            pkgs.jdk17
+            pkgs.jdk21
             pkgs.gradle_8
             pkgs.treefmt
           ]
