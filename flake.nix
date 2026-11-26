@@ -2,12 +2,10 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
   };
 
   outputs =
     inputs@{
-      self,
       nixpkgs,
       flake-parts,
       ...
@@ -15,32 +13,27 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = nixpkgs.lib.systems.flakeExposed;
 
-      imports = [
-        inputs.treefmt-nix.flakeModule
-      ];
-
       perSystem =
+        { pkgs, ... }:
+        let
+          formatters = [
+            pkgs.nixfmt
+          ];
+        in
         {
-          pkgs,
-          system,
-          config,
-          lib,
-          ...
-        }:
-        {
-          treefmt = {
-            settings.programs.nixfmt.enable = true;
-            #settings.programs.google-java-format.enable = true;
-            settings.global.on-ummatched = "info";
+          formatter = pkgs.treefmt.withConfig {
+            runtimeInputs = formatters;
+            configFile = ./treefmt.toml;
           };
 
-          devShells.default =
-            pkgs.mkShell {
-              packages = with pkgs; [
-                pkgs.jdk21
-                pkgs.gradle_8
-              ];
-            };
+          devShells.default = pkgs.mkShell {
+            packages = [
+              pkgs.jdk21
+              pkgs.gradle_8
+              pkgs.treefmt
+            ]
+            ++ formatters;
+          };
         };
     };
 }
