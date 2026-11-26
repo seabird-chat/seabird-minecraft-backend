@@ -19,6 +19,13 @@
           formatters = [
             pkgs.nixfmt
           ];
+
+          packages = [
+            pkgs.jdk21
+            pkgs.gradle_8
+            pkgs.treefmt
+          ]
+          ++ formatters;
         in
         {
           formatter = pkgs.treefmt.withConfig {
@@ -26,14 +33,16 @@
             configFile = ./treefmt.toml;
           };
 
-          devShells.default = pkgs.mkShell {
-            packages = [
-              pkgs.jdk21
-              pkgs.gradle_8
-              pkgs.treefmt
-            ]
-            ++ formatters;
-          };
+          # Gradle downloads protoc and the gRPC plugin as generic Linux
+          # binaries, which only run on NixOS inside an FHS environment.
+          devShells.default =
+            if pkgs.stdenv.isLinux then
+              (pkgs.buildFHSEnv {
+                name = "seabird-minecraft-backend";
+                targetPkgs = _: packages ++ [ pkgs.stdenv.cc.cc.lib ];
+              }).env
+            else
+              pkgs.mkShell { inherit packages; };
         };
     };
 }
