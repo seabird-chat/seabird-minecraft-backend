@@ -248,6 +248,14 @@ public class SeabirdMod {
                                             .setBackendInfo(Common.Backend.newBuilder()
                                                     .setType("minecraft").setId(config.backendId))).build());
 
+                    // Core forgets a backend's channels when its stream ends,
+                    // so every stream announces the server's one channel.
+                    output.onNext(
+                            SeabirdChatIngest.ChatEvent.newBuilder()
+                                    .setJoinChannel(SeabirdChatIngest.JoinChannelChatEvent.newBuilder()
+                                            .setChannelId(config.backendChannel)
+                                            .setDisplayName(config.backendChannel)).build());
+
                     while (true) {
                         // Now that we're here, we need to wait for items on the queue, and push them out as chat events.
                         Object event = SeabirdMod.outgoingQueue.poll(KEEPALIVE_SECONDS, TimeUnit.SECONDS);
