@@ -19,9 +19,12 @@
       "chat.seabird.seabird_minecraft_backend.SeabirdEntrypointFabric"
     ]
   },
+  "mixins": [
+    "seabird_minecraft_backend.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.17",
     "minecraft": "${minecraft}",
-    "architectury": ">=${architectury_api}"
+    "fabric-api": "*"
   }
 }

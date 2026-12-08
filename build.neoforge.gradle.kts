@@ -32,15 +32,6 @@ val shade: Configuration by configurations.creating {
 repositories {
     mavenCentral()
     google()
-
-    maven {
-        name = "Architectury"
-        url = uri("https://maven.architectury.dev/")
-        content {
-            includeGroupAndSubgroups("dev.architectury")
-            includeGroupAndSubgroups("me.shedaniel")
-        }
-    }
 }
 
 // Fix repository resolution for protobuf plugin - ensure NeoForged repo doesn't
@@ -108,8 +99,6 @@ dependencies {
         dependencies.add("additionalRuntimeClasspath", dep)
     }
 
-    implementation("dev.architectury:architectury-neoforge:${property("deps.architectury_api")}")
-
     shadeDep("com.google.protobuf:protobuf-java:${property("deps.protoc")}")
     shadeDep("io.grpc:grpc-protobuf:${property("deps.grpc")}")
     shadeDep("io.grpc:grpc-stub:${property("deps.grpc")}")
@@ -133,14 +122,12 @@ tasks {
         inputs.property("name", project.property("mod.name"))
         inputs.property("version", project.property("mod.version"))
         inputs.property("minecraft", project.property("mod.mc_dep_forgelike"))
-        inputs.property("architectury_api", project.property("deps.architectury_api"))
 
         val props = mapOf(
             "id" to project.property("mod.id"),
             "name" to project.property("mod.name"),
             "version" to project.property("mod.version"),
             "minecraft" to project.property("mod.mc_dep_forgelike"),
-            "architectury_api" to project.property("deps.architectury_api")
         )
 
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }

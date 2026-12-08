@@ -9,8 +9,6 @@ import chat.seabird.seabird_minecraft_backend.events.PlayerJoinedEvent;
 import chat.seabird.seabird_minecraft_backend.events.PlayerLeftEvent;
 import chat.seabird.seabird_minecraft_backend.events.SystemMessageEvent;
 import com.google.gson.Gson;
-import dev.architectury.platform.Platform;
-import dev.architectury.utils.GameInstance;
 import io.coded.seabird.chat_ingest.ChatIngestGrpc;
 import io.coded.seabird.chat_ingest.SeabirdChatIngest;
 import io.coded.seabird.common.Common;
@@ -30,7 +28,9 @@ import java.util.concurrent.TimeUnit;
 public class SeabirdMod {
     public static final String MOD_ID = "seabird_minecraft_backend";
     static final Logger LOGGER = LogManager.getLogger();
-    static Config config = SeabirdMod.readConfig();
+    static Config config;
+    // Set by the loader entrypoints while a server is running.
+    private static volatile MinecraftServer server;
     // Chat events are added to the back so they're sent in order. Stream errors
     // go to the front so a dead stream is torn down before anything else is
     // written to it.
@@ -40,18 +40,24 @@ public class SeabirdMod {
     // request streams that upload nothing for too long.
     private static final long KEEPALIVE_SECONDS = 30;
 
-    public static void init() {
+    public static void init(Path configDir) {
+        config = readConfig(configDir);
+
         Thread grpcThread = new Thread(SeabirdMod::runGrpc, "Seabird gRPC Client");
         // Don't keep the JVM alive after the server stops.
         grpcThread.setDaemon(true);
         grpcThread.start();
     }
 
-    private static Config readConfig() {
+    public static void setServer(MinecraftServer server) {
+        SeabirdMod.server = server;
+    }
+
+    private static Config readConfig(Path configDir) {
         try {
             Gson gson = new Gson();
 
-            Path configPath = Platform.getConfigFolder().resolve("seabird-minecraft-backend.json");
+            Path configPath = configDir.resolve("seabird-minecraft-backend.json");
 
             Config config = gson.fromJson(new FileReader(configPath.toString()), Config.class);
 
@@ -292,7 +298,7 @@ public class SeabirdMod {
 
     private static void sendToAll(String key, Object... args) {
         // TODO: try to do the "right" thing re PlayerChatMessages
-        MinecraftServer server = GameInstance.getServer();
+        MinecraftServer server = SeabirdMod.server;
         if (server == null) {
             LOGGER.warn("Dropping message received while the server isn't running");
             return;

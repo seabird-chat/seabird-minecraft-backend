@@ -21,10 +21,3 @@ type = "required"
 versionRange = "*"
 ordering = "NONE"
 side = "BOTH"
-
-[[dependencies.${id}]]
-modId = "architectury"
-mandatory = true
-versionRange = "[${architectury_api},)"
-ordering = "AFTER"
-side = "BOTH"
