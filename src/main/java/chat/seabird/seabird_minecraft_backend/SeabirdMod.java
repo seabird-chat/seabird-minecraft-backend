@@ -67,6 +67,9 @@ public class SeabirdMod {
             if (config.seabirdPort == 0) {
                 config.seabirdPort = 443;
             }
+            if (config.seabirdTls == null) {
+                config.seabirdTls = true;
+            }
             if (config.seabirdToken == null) {
                 throw new Error("cannot start without seabirdToken");
             }
@@ -205,7 +208,13 @@ public class SeabirdMod {
         while (true) {
             try {
                 LOGGER.info("Connecting to Seabird Core at {}:{}", SeabirdMod.config.seabirdHost, SeabirdMod.config.seabirdPort);
-                ManagedChannel channel = ManagedChannelBuilder.forAddress(SeabirdMod.config.seabirdHost, SeabirdMod.config.seabirdPort).useTransportSecurity().build();
+                ManagedChannelBuilder<?> builder = ManagedChannelBuilder.forAddress(SeabirdMod.config.seabirdHost, SeabirdMod.config.seabirdPort);
+                if (SeabirdMod.config.seabirdTls) {
+                    builder.useTransportSecurity();
+                } else {
+                    builder.usePlaintext();
+                }
+                ManagedChannel channel = builder.build();
 
                 ChatIngestGrpc.ChatIngestStub stub = ChatIngestGrpc.newStub(channel)
                         .withCallCredentials(new AccessTokenCallCredentials(config.seabirdToken));
@@ -320,6 +329,8 @@ public class SeabirdMod {
     static class Config {
         String seabirdHost;
         int seabirdPort;
+        // Defaults to true; turn off for a plaintext local seabird-core.
+        Boolean seabirdTls;
         String seabirdToken;
         String backendId;
         String backendChannel;
