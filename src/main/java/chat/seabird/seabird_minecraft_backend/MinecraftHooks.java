@@ -23,7 +23,11 @@ import java.util.List;
 // call these from their own event hooks.
 public class MinecraftHooks {
     public static String playerName(Player player) {
+        //? if >=1.21.9 {
+        /*return player.getGameProfile().name();
+        *///?} else {
         return player.getGameProfile().getName();
+        //?}
     }
 
     public static void playerJoined(Player player) {
@@ -61,7 +65,11 @@ public class MinecraftHooks {
         // Recipes are reported as advancements but have no DisplayInfo.
         // Checking shouldAnnounceChat also skips the empty advancements
         // VanillaTweaks awards constantly.
+        //? if >=26.1 {
+        /*boolean shouldAnnounce = display != null && display.announceToChat();
+        *///?} else {
         boolean shouldAnnounce = display != null && display.shouldAnnounceChat();
+        //?}
         if (!shouldAnnounce || advancementName == null) {
             return;
         }

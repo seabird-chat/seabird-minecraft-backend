@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.resources.ResourceKey;
@@ -36,8 +37,7 @@ public class SeabirdEntrypointFabric implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register(
                 (handler, server) -> MinecraftHooks.playerLeft(handler.player));
 
-        ServerMessageEvents.CHAT_MESSAGE.register(
-                (message, sender, params) -> MinecraftHooks.chat(sender, message.decoratedContent()));
+        ServerMessageEvents.CHAT_MESSAGE.register(SeabirdEntrypointFabric::onChatMessage);
         ServerMessageEvents.COMMAND_MESSAGE.register(SeabirdEntrypointFabric::onCommandMessage);
 
         ServerLivingEntityEvents.AFTER_DEATH.register(MinecraftHooks::livingDied);
@@ -45,25 +45,36 @@ public class SeabirdEntrypointFabric implements ModInitializer {
         // Advancements have no Fabric API event; see PlayerAdvancementsMixin.
     }
 
+    private static void onChatMessage(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound params) {
+        // 26.x also fires this for /me and /say, which onCommandMessage
+        // already handles.
+        RegistryAccess registries = sender.level().registryAccess();
+        if (isChatType(registries, params, ChatType.EMOTE_COMMAND) || isChatType(registries, params, ChatType.SAY_COMMAND)) {
+            return;
+        }
+        MinecraftHooks.chat(sender, message.decoratedContent());
+    }
+
     // Fired for the messages /me and /say broadcast.
     private static void onCommandMessage(PlayerChatMessage message, CommandSourceStack source, ChatType.Bound params) {
         String text = message.decoratedContent().getString();
+        RegistryAccess registries = source.getServer().registryAccess();
 
-        if (isChatType(source, params, ChatType.EMOTE_COMMAND)) {
+        if (isChatType(registries, params, ChatType.EMOTE_COMMAND)) {
             ServerPlayer player = source.getPlayer();
             if (player != null) {
                 SeabirdMod.onEmote(new EmoteEvent(player.getStringUUID(), MinecraftHooks.playerName(player), text));
             }
-        } else if (isChatType(source, params, ChatType.SAY_COMMAND)) {
+        } else if (isChatType(registries, params, ChatType.SAY_COMMAND)) {
             SeabirdMod.onSystemMessage(new SystemMessageEvent(source.getDisplayName().getString(), text));
         }
     }
 
-    private static boolean isChatType(CommandSourceStack source, ChatType.Bound params, ResourceKey<ChatType> key) {
+    private static boolean isChatType(RegistryAccess registries, ChatType.Bound params, ResourceKey<ChatType> key) {
         //? if >=1.20.5 {
         return params.chatType().is(key);
         //?} else {
-        /^return source.registryAccess().registryOrThrow(Registries.CHAT_TYPE)
+        /^return registries.registryOrThrow(Registries.CHAT_TYPE)
                 .getResourceKey(params.chatType())
                 .filter(key::equals)
                 .isPresent();
