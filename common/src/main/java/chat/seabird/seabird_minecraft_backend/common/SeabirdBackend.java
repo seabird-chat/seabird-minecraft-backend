@@ -223,13 +223,21 @@ public class SeabirdBackend {
                     public void onNext(SeabirdChatIngest.ChatRequest event) {
                         boolean success = false;
 
-                        // This backend only supports SEND_MESSAGE.
-                        if (event.getInnerCase() == SeabirdChatIngest.ChatRequest.InnerCase.SEND_MESSAGE) {
-                            SeabirdChatIngest.SendMessageChatRequest req = event.getSendMessage();
-                            SeabirdBackend.bridge.broadcast("seabird", req.getText());
-                            success = true;
-                        } else {
-                            LOGGER.warn("Unknown or unsupported request type");
+                        // This backend only supports SEND_MESSAGE and PERFORM_ACTION.
+                        switch (event.getInnerCase()) {
+                            case SEND_MESSAGE -> {
+                                SeabirdChatIngest.SendMessageChatRequest req = event.getSendMessage();
+                                String sender = SeabirdBackend.senderName(req.getAuthor(), req.getAuthorBackend());
+                                SeabirdBackend.bridge.broadcastMessage(sender, req.getText());
+                                success = true;
+                            }
+                            case PERFORM_ACTION -> {
+                                SeabirdChatIngest.PerformActionChatRequest req = event.getPerformAction();
+                                String sender = SeabirdBackend.senderName(req.getAuthor(), req.getAuthorBackend());
+                                SeabirdBackend.bridge.broadcastAction(sender, req.getText());
+                                success = true;
+                            }
+                            default -> LOGGER.warn("Unknown or unsupported request type");
                         }
 
                         // If the event needed a response, make sure we respond.
@@ -262,7 +270,9 @@ public class SeabirdBackend {
                                             .setBackendInfo(SeabirdChatIngest.HelloChatEvent.Backend.newBuilder()
                                                     .setType("minecraft")
                                                     .setId(config.backendId)
-                                                    .setDisplayName(config.backendDisplayName))).build());
+                                                    .setDisplayName(config.backendDisplayName))
+                                            // Relayed chat shows who sent it; see senderName.
+                                            .addFeatures(SeabirdChatIngest.BackendFeature.BACKEND_FEATURE_AUTHOR)).build());
 
                     // Core forgets a backend's channels when its stream ends,
                     // so every stream announces the server's one channel.
@@ -304,6 +314,22 @@ public class SeabirdBackend {
                 SeabirdBackend.sleepNoFail(1000);
             }
         }
+    }
+
+    // Who to show a message from seabird as, such as "alice (Discord)". Core
+    // only sets an author for chat relayed from other backends, so anything
+    // else comes from a plugin.
+    static String senderName(Common.User author, Common.Backend authorBackend) {
+        String name = author.getDisplayName();
+        if (name.isEmpty()) {
+            return "seabird";
+        }
+
+        String backend = authorBackend.getDisplayName();
+        if (backend.isEmpty()) {
+            backend = authorBackend.getType();
+        }
+        return backend.isEmpty() ? name : name + " (" + backend + ")";
     }
 
     static void sleepNoFail(long ms) {

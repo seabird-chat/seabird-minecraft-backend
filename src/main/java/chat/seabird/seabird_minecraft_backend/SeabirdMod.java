@@ -1,5 +1,6 @@
 package chat.seabird.seabird_minecraft_backend;
 
+import chat.seabird.seabird_minecraft_backend.common.MinecraftBridge;
 import chat.seabird.seabird_minecraft_backend.common.SeabirdBackend;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -16,14 +17,25 @@ public class SeabirdMod {
     private static volatile MinecraftServer server;
 
     public static void init(Path configDir) {
-        SeabirdBackend.init(configDir, SeabirdMod::broadcast);
+        SeabirdBackend.init(configDir, new MinecraftBridge() {
+            @Override
+            public void broadcastMessage(String sender, String text) {
+                broadcast("chat.type.text", sender, text);
+            }
+
+            @Override
+            public void broadcastAction(String sender, String text) {
+                broadcast("chat.type.emote", sender, text);
+            }
+        });
     }
 
     public static void setServer(MinecraftServer server) {
         SeabirdMod.server = server;
     }
 
-    private static void broadcast(String sender, String text) {
+    // Shows a vanilla chat format, such as "<%s> %s", to every player.
+    private static void broadcast(String key, String sender, String text) {
         // TODO: try to do the "right" thing re PlayerChatMessages
         MinecraftServer server = SeabirdMod.server;
         if (server == null) {
@@ -32,7 +44,7 @@ public class SeabirdMod {
         }
 
         // This is called from gRPC threads, so hand off to the server thread.
-        Component component = Component.translatable("chat.type.text", sender, text);
+        Component component = Component.translatable(key, sender, text);
         server.execute(() -> server.getPlayerList().broadcastSystemMessage(component, false));
     }
 }
