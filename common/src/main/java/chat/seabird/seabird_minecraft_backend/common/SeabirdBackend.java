@@ -72,6 +72,9 @@ public class SeabirdBackend {
             if (config.backendId == null) {
                 config.backendId = "minecraft";
             }
+            if (config.backendDisplayName == null) {
+                config.backendDisplayName = "Minecraft";
+            }
             if (config.backendChannel == null) {
                 config.backendChannel = "minecraft";
             }
@@ -257,7 +260,9 @@ public class SeabirdBackend {
                             SeabirdChatIngest.ChatEvent.newBuilder()
                                     .setHello(SeabirdChatIngest.HelloChatEvent.newBuilder()
                                             .setBackendInfo(SeabirdChatIngest.HelloChatEvent.Backend.newBuilder()
-                                                    .setType("minecraft").setId(config.backendId))).build());
+                                                    .setType("minecraft")
+                                                    .setId(config.backendId)
+                                                    .setDisplayName(config.backendDisplayName))).build());
 
                     // Core forgets a backend's channels when its stream ends,
                     // so every stream announces the server's one channel.
@@ -316,6 +321,7 @@ public class SeabirdBackend {
         Boolean seabirdTls;
         String seabirdToken;
         String backendId;
+        String backendDisplayName;
         String backendChannel;
         String systemDisplayName;
     }
