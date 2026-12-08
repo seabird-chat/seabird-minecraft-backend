@@ -256,7 +256,7 @@ public class SeabirdBackend {
                     output.onNext(
                             SeabirdChatIngest.ChatEvent.newBuilder()
                                     .setHello(SeabirdChatIngest.HelloChatEvent.newBuilder()
-                                            .setBackendInfo(Common.Backend.newBuilder()
+                                            .setBackendInfo(SeabirdChatIngest.HelloChatEvent.Backend.newBuilder()
                                                     .setType("minecraft").setId(config.backendId))).build());
 
                     // Core forgets a backend's channels when its stream ends,
