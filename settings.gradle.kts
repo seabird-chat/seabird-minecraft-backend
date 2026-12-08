@@ -38,4 +38,7 @@ stonecutter {
     }
 }
 
+// The seabird side of the mod, shared by every version
+include("common")
+
 rootProject.name = "Seabird Minecraft Backend"

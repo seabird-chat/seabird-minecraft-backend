@@ -1,9 +1,7 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import com.google.protobuf.gradle.id
 
 plugins {
     id("net.neoforged.moddev")
-    id("com.google.protobuf")
     id("com.gradleup.shadow")
 }
 
@@ -45,7 +43,7 @@ repositories {
     google()
 }
 
-// Fix repository resolution for protobuf plugin - ensure NeoForged repo doesn't
+// Fix repository resolution for protobuf and gRPC - ensure NeoForged repo doesn't
 // override Maven Central. This is very cursed, but it works for now.
 afterEvaluate {
     repositories {
@@ -56,25 +54,6 @@ afterEvaluate {
                     excludeGroup("com.google.protobuf")
                     excludeGroup("io.grpc")
                 }
-            }
-        }
-    }
-}
-
-protobuf {
-    protoc {
-        artifact = "com.google.protobuf:protoc:${property("deps.protoc")}"
-    }
-    plugins {
-        id("grpc") {
-            artifact = "io.grpc:protoc-gen-grpc-java:${property("deps.grpc")}"
-        }
-    }
-    generateProtoTasks {
-        all().forEach { task ->
-            task.plugins {
-                create("grpc") { }
-
             }
         }
     }
@@ -104,23 +83,11 @@ neoForge {
 }
 
 dependencies {
-    fun shadeDep(dep: String) {
-        implementation(dep)
-        shade(dep)
-    }
-
     // Dev runs load the unrelocated libraries directly.
     add("additionalRuntimeClasspath", files(devLibsJar))
 
-    shadeDep("com.google.protobuf:protobuf-java:${property("deps.protoc")}")
-    shadeDep("io.grpc:grpc-protobuf:${property("deps.grpc")}")
-    shadeDep("io.grpc:grpc-stub:${property("deps.grpc")}")
-    shadeDep("io.grpc:grpc-okhttp:${property("deps.grpc")}")
-
-    // Annotations needed by the generated protobufs
-    implementation("javax.annotation:javax.annotation-api:1.3.2")
-
-    //protobuf(files("src/main/proto/"))
+    implementation(project(":common"))
+    shade(project(":common"))
 }
 
 java {

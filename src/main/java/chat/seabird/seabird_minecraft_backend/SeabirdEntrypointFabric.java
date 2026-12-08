@@ -1,8 +1,9 @@
 //? if fabric {
 /*package chat.seabird.seabird_minecraft_backend;
 
-import chat.seabird.seabird_minecraft_backend.events.EmoteEvent;
-import chat.seabird.seabird_minecraft_backend.events.SystemMessageEvent;
+import chat.seabird.seabird_minecraft_backend.common.SeabirdBackend;
+import chat.seabird.seabird_minecraft_backend.common.events.EmoteEvent;
+import chat.seabird.seabird_minecraft_backend.common.events.SystemMessageEvent;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -63,10 +64,10 @@ public class SeabirdEntrypointFabric implements ModInitializer {
         if (isChatType(registries, params, ChatType.EMOTE_COMMAND)) {
             ServerPlayer player = source.getPlayer();
             if (player != null) {
-                SeabirdMod.onEmote(new EmoteEvent(player.getStringUUID(), MinecraftHooks.playerName(player), text));
+                SeabirdBackend.onEmote(new EmoteEvent(player.getStringUUID(), MinecraftHooks.playerName(player), text));
             }
         } else if (isChatType(registries, params, ChatType.SAY_COMMAND)) {
-            SeabirdMod.onSystemMessage(new SystemMessageEvent(source.getDisplayName().getString(), text));
+            SeabirdBackend.onSystemMessage(new SystemMessageEvent(source.getDisplayName().getString(), text));
         }
     }
 

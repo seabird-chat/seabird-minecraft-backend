@@ -1,6 +1,7 @@
 package chat.seabird.seabird_minecraft_backend;
 
-import chat.seabird.seabird_minecraft_backend.events.*;
+import chat.seabird.seabird_minecraft_backend.common.SeabirdBackend;
+import chat.seabird.seabird_minecraft_backend.common.events.*;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
@@ -31,23 +32,23 @@ public class MinecraftHooks {
     }
 
     public static void playerJoined(Player player) {
-        SeabirdMod.onPlayerJoined(new PlayerJoinedEvent(playerName(player)));
+        SeabirdBackend.onPlayerJoined(new PlayerJoinedEvent(playerName(player)));
     }
 
     public static void playerLeft(Player player) {
-        SeabirdMod.onPlayerLeft(new PlayerLeftEvent(playerName(player)));
+        SeabirdBackend.onPlayerLeft(new PlayerLeftEvent(playerName(player)));
     }
 
     public static void chat(ServerPlayer player, Component message) {
         MessageReceivedEvent event = new MessageReceivedEvent(
                 player.getStringUUID(), playerName(player), message.getString());
-        SeabirdMod.onMessage(event);
+        SeabirdBackend.onMessage(event);
     }
 
     public static void livingDied(LivingEntity entity, DamageSource source) {
         if (entity instanceof ServerPlayer) {
             Component message = source.getLocalizedDeathMessage(entity);
-            SeabirdMod.onPlayerDied(new PlayerDiedEvent(message.getString()));
+            SeabirdBackend.onPlayerDied(new PlayerDiedEvent(message.getString()));
         }
     }
 
@@ -75,7 +76,7 @@ public class MinecraftHooks {
         }
 
         AdvancementEvent event = new AdvancementEvent(playerName(player), advancementName.getString());
-        SeabirdMod.onAdvancement(event);
+        SeabirdBackend.onAdvancement(event);
     }
 
     public static void command(ParseResults<CommandSourceStack> results) {
@@ -106,6 +107,6 @@ public class MinecraftHooks {
 
         String senderDisplayName = src.getDisplayName().getString();
 
-        SeabirdMod.onCommand(new CommandEvent(commandName, arguments, playerId, playerName, senderDisplayName));
+        SeabirdBackend.onCommand(new CommandEvent(commandName, arguments, playerId, playerName, senderDisplayName));
     }
 }

@@ -1,4 +1,4 @@
-package chat.seabird.seabird_minecraft_backend;
+package chat.seabird.seabird_minecraft_backend.common;
 
 import io.grpc.CallCredentials;
 import io.grpc.Metadata;

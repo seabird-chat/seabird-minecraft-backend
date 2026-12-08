@@ -1,4 +1,3 @@
-import com.google.protobuf.gradle.id
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.task.RemapJarTask
 
@@ -6,7 +5,6 @@ plugins {
     java
     id("net.fabricmc.fabric-loom") apply false
     id("net.fabricmc.fabric-loom-remap") apply false
-    id("com.google.protobuf")
     id("com.gradleup.shadow")
 }
 
@@ -46,39 +44,11 @@ repositories {
     mavenCentral()
 }
 
-protobuf {
-    protoc {
-        artifact = "com.google.protobuf:protoc:${property("deps.protoc")}"
-    }
-    plugins {
-        id("grpc") {
-            artifact = "io.grpc:protoc-gen-grpc-java:${property("deps.grpc")}"
-        }
-    }
-    generateProtoTasks {
-        all().forEach { task ->
-            task.plugins {
-                id("grpc") { }
-            }
-        }
-    }
-}
-
 dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
 
-    fun shadeDep(dep: String) {
-        implementation(dep)
-        shade(dep)
-    }
-
-    shadeDep("com.google.protobuf:protobuf-java:${property("deps.protoc")}")
-    shadeDep("io.grpc:grpc-protobuf:${property("deps.grpc")}")
-    shadeDep("io.grpc:grpc-stub:${property("deps.grpc")}")
-    shadeDep("io.grpc:grpc-okhttp:${property("deps.grpc")}")
-    implementation("javax.annotation:javax.annotation-api:1.3.2")
-
-    //protobuf(files("src/main/proto/"))
+    implementation(project(":common"))
+    shade(project(":common"))
 
     "minecraft"("com.mojang:minecraft:${stonecutter.current.version}")
     if (obfuscated) {

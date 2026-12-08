@@ -1,9 +1,9 @@
-package chat.seabird.seabird_minecraft_backend.events;
+package chat.seabird.seabird_minecraft_backend.common.events;
 
-public class PlayerJoinedEvent {
+public class PlayerLeftEvent {
     private final String playerName;
 
-    public PlayerJoinedEvent(String playerName) {
+    public PlayerLeftEvent(String playerName) {
         this.playerName = playerName;
     }
 
