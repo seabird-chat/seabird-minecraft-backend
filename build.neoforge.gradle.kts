@@ -1,3 +1,4 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import com.google.protobuf.gradle.id
 
 plugins {
@@ -27,6 +28,16 @@ val shade: Configuration by configurations.creating {
     exclude(group = "com.google.android")
     exclude(group = "org.checkerframework")
     exclude(group = "org.codehaus.mojo")
+}
+
+// Unrelocated copy of the shaded libraries for dev runs. NeoForge loads each
+// library jar as its own module, and grpc-api and grpc-context both contain
+// io.grpc, so they have to be merged into one jar.
+val devLibsJar = tasks.register<ShadowJar>("devLibsJar") {
+    configurations.set(listOf(shade))
+    archiveClassifier = "dev-libs"
+    exclude("**/module-info.class")
+    mergeServiceFiles()
 }
 
 repositories {
@@ -81,6 +92,7 @@ neoForge {
         register("server") {
             gameDirectory = file("../../run/")
             server()
+            programArgument("--nogui")
         }
     }
 
@@ -95,9 +107,10 @@ dependencies {
     fun shadeDep(dep: String) {
         implementation(dep)
         shade(dep)
-        // Dev runs load the unrelocated libraries directly.
-        dependencies.add("additionalRuntimeClasspath", dep)
     }
+
+    // Dev runs load the unrelocated libraries directly.
+    add("additionalRuntimeClasspath", files(devLibsJar))
 
     shadeDep("com.google.protobuf:protobuf-java:${property("deps.protoc")}")
     shadeDep("io.grpc:grpc-protobuf:${property("deps.grpc")}")
@@ -138,6 +151,17 @@ tasks {
 
     jar {
         archiveClassifier = "dev"
+    }
+
+    // moddev only records devLibsJar's path in the run classpath, so build it
+    // before any run is prepared.
+    matching { it.name.startsWith("prepare") && it.name.endsWith("Run") }.configureEach {
+        dependsOn(devLibsJar)
+    }
+
+    // Pass the console through so server commands work, as Loom does.
+    named<JavaExec>("runServer") {
+        standardInput = System.`in`
     }
 
     shadowJar {
