@@ -1,4 +1,4 @@
-//? fabric {
+//? if fabric {
 /*package chat.seabird.seabird_minecraft_backend;
 
 import chat.seabird.seabird_minecraft_backend.events.EmoteEvent;

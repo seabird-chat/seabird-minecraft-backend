@@ -20,9 +20,13 @@
             pkgs.nixfmt
           ];
 
+          # Gradle runs on JDK 25, which 26.x needs. NeoForge 1.21.1 compiles
+          # with a Java 21 toolchain, found through JDK21_HOME.
+          jdk21Home = pkgs.jdk21.home;
+
           packages = [
-            pkgs.jdk21
-            pkgs.gradle_8
+            pkgs.jdk25
+            pkgs.gradle_9
             pkgs.treefmt
           ]
           ++ formatters;
@@ -40,9 +44,13 @@
               (pkgs.buildFHSEnv {
                 name = "seabird-minecraft-backend";
                 targetPkgs = _: packages ++ [ pkgs.stdenv.cc.cc.lib ];
+                profile = "export JDK21_HOME=${jdk21Home}";
               }).env
             else
-              pkgs.mkShell { inherit packages; };
+              pkgs.mkShell {
+                inherit packages;
+                JDK21_HOME = jdk21Home;
+              };
         };
     };
 }

@@ -1,15 +1,28 @@
 import com.google.protobuf.gradle.id
+import net.fabricmc.loom.api.LoomGradleExtensionAPI
+import net.fabricmc.loom.task.RemapJarTask
 
 plugins {
-    id("fabric-loom")
+    java
+    id("net.fabricmc.fabric-loom") apply false
+    id("net.fabricmc.fabric-loom-remap") apply false
     id("com.google.protobuf")
     id("com.gradleup.shadow")
 }
+
+// Minecraft 26.1+ ships unobfuscated, so it uses the Loom variant without
+// remapping. Loom is applied here rather than in plugins {} to pick one, so
+// its configurations and tasks are referenced by name below.
+val obfuscated = stonecutter.eval(stonecutter.current.version, "<26.1")
+apply(plugin = if (obfuscated) "net.fabricmc.fabric-loom-remap" else "net.fabricmc.fabric-loom")
+val loom = the<LoomGradleExtensionAPI>()
+val modImplementation = if (obfuscated) "modImplementation" else "implementation"
 
 version = "${property("mod.version")}+${stonecutter.current.version}-fabric"
 base.archivesName = property("mod.id") as String
 
 val requiredJava = when {
+    stonecutter.eval(stonecutter.current.version, ">=26.1") -> JavaVersion.VERSION_25
     stonecutter.eval(stonecutter.current.version, ">=1.20.6") -> JavaVersion.VERSION_21
     stonecutter.eval(stonecutter.current.version, ">=1.18") -> JavaVersion.VERSION_17
     stonecutter.eval(stonecutter.current.version, ">=1.17") -> JavaVersion.VERSION_16
@@ -18,7 +31,7 @@ val requiredJava = when {
 
 // Libraries bundled into the mod jar and relocated so they can't conflict
 // with copies from other mods. Minecraft already provides guava and gson.
-val shade: Configuration by configurations.creating {
+val shade: Configuration = configurations.create("shade") {
     exclude(group = "com.google.guava")
     exclude(group = "com.google.code.gson")
     exclude(group = "com.google.code.findbugs")
@@ -67,12 +80,14 @@ dependencies {
 
     //protobuf(files("src/main/proto/"))
 
-    minecraft("com.mojang:minecraft:${stonecutter.current.version}")
-    mappings(loom.officialMojangMappings())
+    "minecraft"("com.mojang:minecraft:${stonecutter.current.version}")
+    if (obfuscated) {
+        "mappings"(loom.officialMojangMappings())
+    }
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
 }
 
-loom {
+loom.apply {
     fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
 
     decompilerOptions.named("vineflower") {
@@ -80,9 +95,9 @@ loom {
     }
 
     runConfigs.all {
-        ideConfigGenerated(true)
-        vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
-        runDir = "../../run" // Shares the run directory between versions
+        generateRunConfig = true
+        jvmArguments.add("-Dmixin.debug.export=true") // Exports transformed classes for debugging
+        runDirectory = rootProject.file("run") // Shares the run directory between versions
     }
 }
 
@@ -118,7 +133,8 @@ tasks {
 
     shadowJar {
         configurations.set(listOf(shade))
-        archiveClassifier = "dev-shadow"
+        // Without remapping, the shadow jar is the final mod jar.
+        archiveClassifier = if (obfuscated) "dev-shadow" else ""
 
         relocate("io.grpc", "chat.seabird.vendor.io.grpc")
         relocate("io.perfmark", "chat.seabird.vendor.io.perfmark")
@@ -132,14 +148,18 @@ tasks {
         mergeServiceFiles()
     }
 
-    remapJar {
-        inputFile = shadowJar.flatMap { it.archiveFile }
+    if (obfuscated) {
+        named<RemapJarTask>("remapJar") {
+            inputFile = shadowJar.flatMap { it.archiveFile }
+        }
     }
 
     // Builds the version into a shared folder in `build/libs/${mod version}/`
     register<Copy>("buildAndCollect") {
         group = "build"
-        from(remapJar.map { it.archiveFile }, remapSourcesJar.map { it.archiveFile })
+        val modJar = named<AbstractArchiveTask>(if (obfuscated) "remapJar" else "shadowJar")
+        val modSourcesJar = named<AbstractArchiveTask>(if (obfuscated) "remapSourcesJar" else "sourcesJar")
+        from(modJar.flatMap { it.archiveFile }, modSourcesJar.flatMap { it.archiveFile })
         into(rootProject.layout.buildDirectory.file("libs/${project.property("mod.version")}"))
         dependsOn("build")
     }

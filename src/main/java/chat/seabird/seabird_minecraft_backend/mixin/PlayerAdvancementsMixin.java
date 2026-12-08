@@ -1,4 +1,4 @@
-//? fabric {
+//? if fabric {
 /*package chat.seabird.seabird_minecraft_backend.mixin;
 
 import chat.seabird.seabird_minecraft_backend.MinecraftHooks;

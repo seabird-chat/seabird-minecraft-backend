@@ -19,7 +19,7 @@ val requiredJava = when {
 
 // Libraries bundled into the mod jar and relocated so they can't conflict
 // with copies from other mods. Minecraft already provides guava and gson.
-val shade: Configuration by configurations.creating {
+val shade: Configuration = configurations.create("shade") {
     exclude(group = "com.google.guava")
     exclude(group = "com.google.code.gson")
     exclude(group = "com.google.code.findbugs")

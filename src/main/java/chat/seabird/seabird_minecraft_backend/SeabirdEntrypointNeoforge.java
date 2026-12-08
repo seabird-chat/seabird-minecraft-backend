@@ -1,4 +1,4 @@
-//? neoforge {
+//? if neoforge {
 package chat.seabird.seabird_minecraft_backend;
 
 import net.minecraft.server.level.ServerPlayer;
